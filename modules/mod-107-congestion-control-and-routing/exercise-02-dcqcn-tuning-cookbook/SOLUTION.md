@@ -59,11 +59,12 @@ read out of the vendor's current release notes.
 | `Fast-recovery threshold` | Threshold number of CNP-free periods before leaving Fast Recovery | Higher → longer recovery, smoother rate |
 | Minimum rate | Floor rate while backing off | Non-zero keeps small flows alive |
 
-Exact vendor field names differ (e.g., Mellanox exposes these via
+Exact vendor field names differ (e.g., NVIDIA/Mellanox exposes these via
 `mlxconfig` / `sysfs` under `/sys/class/net/<dev>/ecn/roce_np` and
-`/.../roce_rp`; precise field names should be read from the current ConnectX
-firmware guide). <!-- needs-research: cite the exact `mlxconfig` / `sysfs`
-field paths for the ConnectX revision in use at the learner's site -->
+`/.../roce_rp`, with per-priority `enable/<prio>` and `params/` subtrees —
+see the NVIDIA networking "Explicit Congestion Notification (ECN)"
+documentation; precise field names should be read from the current ConnectX
+firmware guide).
 
 ### 2.2 The cookbook procedure
 
@@ -105,9 +106,9 @@ QoS plan in `exercise-04`.
 Use the current vendor recipe as the starting point. Record the values; do
 not hand-tune until you have measurements that justify a change. For
 ConnectX, the "RoCE RP/NP default" profile in the current NVIDIA DOCA /
-firmware release is the baseline. <!-- needs-research: name the current DOCA
-release used in the lab and record its default RP/NP values before the
-learner mutates them -->
+firmware release is the baseline; capture the release and the specific RP/NP
+defaults in your runbook before the first mutation, since defaults drift
+across firmware revisions.
 
 **Step 5 — Drive load with a known workload and read five signals.**
 
@@ -144,11 +145,7 @@ Spectrum-class switch, ~2 µs intra-pod RTT.
 - Ordering: start with `Kmin = 150 KB`, `Kmax = 1500 KB`, `Pmax = 1.0`, PFC
   XOFF well above `Kmax`. These numbers are placeholders meant to illustrate
   the ordering; **actual values must be read from the switch vendor's current
-  Spectrum/Trident/Tomahawk CC recipe**.
-
-<!-- needs-research: replace the placeholder Kmin/Kmax/Pmax with the vendor
-Spectrum-X / Tomahawk 5 / Trident 4 reference profile numbers once the
-learning file's target fabric is pinned -->
+  Spectrum/Trident/Tomahawk CC recipe** for the fabric the learner operates.
 
 ## 3. Validation steps
 

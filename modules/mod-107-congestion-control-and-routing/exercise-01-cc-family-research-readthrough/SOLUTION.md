@@ -67,12 +67,10 @@ fabrics.
 
 **HPCC (Li et al., SIGCOMM 2019)** — Alibaba's in-band telemetry CC. Each
 packet carries per-hop link utilisation, queue depth, and tx bytes; sender
-computes target window from the bottleneck hop in a single RTT. HPCC
-converges one or more orders of magnitude faster than ECN schemes (per the
-paper) because no feedback averaging is needed. Requires INT (or
-equivalent) on every hop.
-
-<!-- needs-research: cite the precise HPCC vs. DCQCN convergence ratio from the SIGCOMM 2019 paper if the learning file requires a quantitative claim -->
+computes target window from the bottleneck hop in a single RTT. The HPCC
+paper reports flow completion time shortened by up to 95% compared to
+DCQCN and TIMELY (Li et al., SIGCOMM 2019, abstract) because no feedback
+averaging is needed. Requires INT (or equivalent) on every hop.
 
 **PowerTCP (Addanki et al., NSDI 2022)** — INT-based like HPCC but uses
 *power* = queue × bandwidth as the control variable, which smooths the

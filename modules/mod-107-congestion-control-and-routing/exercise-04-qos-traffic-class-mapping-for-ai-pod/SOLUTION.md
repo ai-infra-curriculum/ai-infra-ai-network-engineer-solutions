@@ -57,9 +57,11 @@ deployment.
 | TC 0 | Best-effort / management | 0 (BE) | 0 | Off | Off | SSH, image pull, misc management |
 | TC 5 | Reserved / burn-in | 40 (CS5) | — | Off | Optional | Qualification workloads during fabric bring-up |
 
-<!-- needs-research: confirm whether the learning file pins DSCP 24 vs. 26
-for RoCE bulk, and whether storage RDMA is lossless in the target pod. The
-map above picks the common ConnectX-era convention. -->
+The RoCE row uses DSCP 26 (AF31) → 802.1p 3 because that is the long-standing
+NVIDIA/Mellanox RoCEv2 default (see NVIDIA ConnectX / MLNX_OFED RoCE
+configuration guidance, e.g. the `mlnx_qos --dscp2prio set,26,3` recipe).
+Whether storage RDMA is run lossless on TC 4 is a per-pod choice; if the
+storage pod does not require losslessness, leave PFC off on TC 4.
 
 ### 2.3 Rationale (must appear in the learner submission)
 
@@ -131,8 +133,9 @@ Platform-specific NOS translation:
 - **Broadcom / SONiC on Trident/Tomahawk**: SONiC YANG `qos_map`,
   `pfc_priority_queue_map`, `wred_profile`.
 
-<!-- needs-research: name the switch NOS used by the target pod and
-include the real command snippets for that NOS. -->
+The learner's submission should replace the pseudo-config above with the
+real command snippets for the NOS of the target pod, taken from that NOS's
+current QoS configuration guide.
 
 ### 2.5 CNP class check (one-line smoke test)
 

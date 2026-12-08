@@ -63,10 +63,9 @@ A three-question decision tree:
 
 The procedure below mirrors what the on-call runbook entry should contain.
 Numeric defaults and exact field names must be read from the current NVIDIA
-DOCA / Spectrum-X release notes rather than hard-coded here.
-
-<!-- needs-research: pin the Spectrum-X / DOCA release used by the learner's
-site and record exact enablement commands + their defaults -->
+DOCA / Spectrum-X release notes rather than hard-coded here; the learner's
+runbook entry should pin the release in use and capture the enablement
+commands and their defaults at the time of rollout.
 
 1. **Pre-flight.**
    - Confirm NIC firmware supports RoCE AR with OOO-tolerant QP semantics on

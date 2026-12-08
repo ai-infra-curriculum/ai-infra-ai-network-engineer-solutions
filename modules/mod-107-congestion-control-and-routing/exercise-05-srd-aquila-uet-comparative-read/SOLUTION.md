@@ -108,11 +108,9 @@ means the learner can defend each cell of the table.
 - [ ] The learner can identify at least one capability RoCEv2 has that
       UET gives up (e.g., in-order delivery guarantee at the wire) and
       one that UET gains (e.g., native multi-path without OOO breakage).
-- [ ] The learner can point at the specific UEC v1.0 section that defines
-      the UET congestion-control approach.
-
-<!-- needs-research: once UEC v1.0 section numbers are pinned in the
-learning file, update §3 to reference the exact section for UET CC. -->
+- [ ] The learner can point at the UEC v1.0 section(s) that define the UET
+      congestion-control approach (cite by section title where exact
+      numbering is not pinned by the learning file).
 
 ## 4. Rubric or review checklist
 
