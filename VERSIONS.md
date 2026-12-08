@@ -1,0 +1,7 @@
+# Versions
+
+## 2026-12
+
+| Date | Work ID | Scope | Title |
+|---|---|---|---|
+| 2026-12-07 | `fill-mod-104-rocev2-and-lossless-ethernet-fabric-solutions` | `mod-104-rocev2-and-lossless-ethernet-fabric` | Fill mod-104-rocev2-and-lossless-ethernet-fabric module exercise solutions |
