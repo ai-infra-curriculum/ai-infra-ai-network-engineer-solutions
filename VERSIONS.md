@@ -9,3 +9,4 @@
 | 2026-12-07 | `fill-mod-105-collective-communication-engineering-solutions` | `mod-105-collective-communication-engineering` | Fill mod-105-collective-communication-engineering module exercise solutions |
 | 2026-12-07 | `fill-mod-104-rocev2-and-lossless-ethernet-fabric-solutions` | `mod-104-rocev2-and-lossless-ethernet-fabric` | Fill mod-104-rocev2-and-lossless-ethernet-fabric module exercise solutions |
 | 2026-12-07 | `fill-mod-101-ai-cluster-network-position-and-fundamentals-solutions` | `mod-101-ai-cluster-network-position-and-fundamentals` | Fill mod-101-ai-cluster-network-position-and-fundamentals module exercise solutions |
+| 2026-12-08 | `fill-mod-111-scheduler-and-platform-integration-solutions` | `mod-111-scheduler-and-platform-integration` | Fill mod-111-scheduler-and-platform-integration module exercise solutions |
