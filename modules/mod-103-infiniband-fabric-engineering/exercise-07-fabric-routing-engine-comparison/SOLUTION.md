@@ -156,6 +156,23 @@ ENGINES=(ftree updn minhop)
 
 mkdir -p "${OUT}"
 
+# Build the list of switch LIDs once. perfquery with no destination
+# queries only the local HCA — and this script runs on the SM host,
+# which contributes nothing to the congestion we care about. Sweep
+# every switch LID in the subnet and collect all ports per switch
+# (that is what `-a` means: "all ports of the destination").
+sweep_counters() {
+  local out_file="$1"
+  : > "${out_file}"
+  while read -r lid; do
+    [[ -n "${lid}" ]] || continue
+    {
+      echo "=== switch lid ${lid} ==="
+      perfquery -x -a "${lid}" || true
+    } >> "${out_file}"
+  done < <(ibswitches | awk '/lid/ { for (i=1;i<=NF;i++) if ($i=="lid") print $(i+1) }')
+}
+
 for engine in "${ENGINES[@]}"; do
   echo "=== engine: ${engine} ==="
   sudo sed -i "s/^routing_engine .*/routing_engine ${engine},minhop/" \
@@ -163,10 +180,10 @@ for engine in "${ENGINES[@]}"; do
   sudo systemctl restart opensm
   # Wait for the sweep to settle
   sleep 20
-  perfquery -x -a > "${OUT}/${engine}.perf.pre.txt" || true
+  sweep_counters "${OUT}/${engine}.perf.pre.txt"
   # Drive workload; capture allreduce numbers
   "${WORKLOAD}" > "${OUT}/${engine}.workload.log" 2>&1
-  perfquery -x -a > "${OUT}/${engine}.perf.post.txt" || true
+  sweep_counters "${OUT}/${engine}.perf.post.txt"
   # Snapshot routing state
   sudo ibdiagnet --routing --output_dir "${OUT}/${engine}.ibd" || true
 done

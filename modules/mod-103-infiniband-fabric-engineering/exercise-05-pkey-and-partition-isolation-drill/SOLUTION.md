@@ -156,27 +156,48 @@ set -euo pipefail
 A_PEER=${A_PEER:?a-peer host or ip}
 B_PEER=${B_PEER:?b-peer host or ip}
 S_PEER=${S_PEER:?storage host or ip}
+# perftest selects partitions via --pkey_index <N>, where N is the
+# LOCAL HCA PKey-table slot for that partition — not the pkey value.
+# Read the slot numbers off `smpquery PKeyTable <local-lid>` (or
+# `cat /sys/class/infiniband/mlx5_0/ports/1/pkeys/*`) on this host
+# and export them before running the drill. These are per-host and
+# per-port; the values below are placeholders.
+A_IDX=${A_IDX:?tenant_a pkey_index on local port (see smpquery PKeyTable)}
+S_IDX=${S_IDX:?storage pkey_index on local port (see smpquery PKeyTable)}
 
-# Positive: A <-> A over tenant_a
+# Positive: A <-> A over tenant_a. `cmd && echo OK` would mask a
+# failed positive control — bash's `set -e` does not exit on a
+# failing left-hand side of &&, so we gate explicitly and bail out
+# so a no-op drill cannot silently print PASS below.
 echo "[positive] A <-> A over tenant_a"
-ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 100 -x 0 --pkey 0x8100 "${A_PEER}" \
-  && echo "A<->A OK"
+if ! ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 100 -x 0 \
+      --pkey_index "${A_IDX}" "${A_PEER}"; then
+  echo "FAIL: positive control A<->A over tenant_a did not complete"
+  exit 1
+fi
+echo "A<->A OK"
 
 # Positive: A <-> S over storage
 echo "[positive] A <-> S over storage"
-ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 100 -x 0 --pkey 0x0300 "${S_PEER}" \
-  && echo "A<->S OK"
+if ! ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 100 -x 0 \
+      --pkey_index "${S_IDX}" "${S_PEER}"; then
+  echo "FAIL: positive control A<->S over storage did not complete"
+  exit 1
+fi
+echo "A<->S OK"
 
 # Negative: A <-> B over tenant_a (B is not a member) — must fail
 echo "[negative] A <-> B over tenant_a: must fail"
-if ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 10 -x 0 --pkey 0x8100 "${B_PEER}"; then
+if ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 10 -x 0 \
+     --pkey_index "${A_IDX}" "${B_PEER}"; then
   echo "FAIL: A reached B over tenant_a"
   exit 1
 fi
 
 # Negative: A <-> B over storage (both limited -> blocked) — must fail
 echo "[negative] A <-> B over storage: must fail (limited<->limited)"
-if ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 10 -x 0 --pkey 0x0300 "${B_PEER}"; then
+if ib_write_bw -d mlx5_0 -i 1 -s 1048576 -n 10 -x 0 \
+     --pkey_index "${S_IDX}" "${B_PEER}"; then
   echo "FAIL: A reached B over storage"
   exit 1
 fi
@@ -184,19 +205,32 @@ fi
 echo "ISOLATION DRILL PASS"
 ```
 
-The pkey-selection flag in `perftest` has been spelled both as
-`-P` (short form in older releases) and as `--pkey` (long form in
-current upstream). The authoritative spelling is whatever
-`ib_write_bw --help` on the installed perftest build reports; if
-neither form is accepted (some older distro packages compile
-perftest without pkey support), fall back to the alternate negative
-test below, which exercises the same isolation guarantee through
-the SA rather than through perftest.
+Upstream perftest selects a partition via `--pkey_index <N>`, whose
+help text reads "PKey index to use for QP". The argument is the
+local HCA's PKey-table slot for the partition, **not** the pkey
+value itself — passing `0x8100` (the full-membership form of
+`0x0100`) will either be rejected or be interpreted as an
+out-of-range index. Look the slot up per host:
 
-If `perftest` on the installed build can't accept a pkey directly,
-the equivalent negative test is: query SA for a PathRecord between
-A and B on pkey `0x0300`; isolation holds when the SA returns no
-record.
+```bash
+# Enumerate pkey-table slots and their values for port 1 of mlx5_0.
+for f in /sys/class/infiniband/mlx5_0/ports/1/pkeys/*; do
+  printf '%s -> %s\n' "${f##*/}" "$(cat "${f}")"
+done
+# or:
+smpquery PKeyTable "$(ibstat mlx5_0 1 | awk '/Base lid/ {print $NF}')"
+```
+
+If the installed perftest build is too old to expose `--pkey_index`
+at all (some older distro packages compile perftest without pkey
+support), fall back to the alternate negative test below, which
+exercises the same isolation guarantee through the SA rather than
+through perftest.
+
+If `perftest` on the installed build can't accept a pkey index
+directly, the equivalent negative test is: query SA for a
+PathRecord between A and B on pkey `0x0300`; isolation holds when
+the SA returns no record.
 
 ```bash
 saquery PathRecord -P 0x0300 --src-port <A-guid> --dgid <B-gid>

@@ -149,23 +149,20 @@ run sminfo         sminfo
 run saquery.lr     saquery LinkRecord
 run saquery.nr     saquery NodeRecord
 
-# 4. Counter snapshot 1 (extended)
+# 4. Counter snapshot 1 (extended). ibqueryerrors sweeps the fabric
+# by default and reports all non-zero error counters per port; the
+# `-s` flag SUPPRESSES the listed counters, so leave it off here —
+# we want the full error-counter set captured for triage, not the
+# suppression of exactly those symbols / link / discard counters
+# that matter.
 run perfquery.pre    perfquery -x -a
-run ibqueryerrors.pre ibqueryerrors -s \
-   SymbolErrorCounter,LinkErrorRecoveryCounter,LinkDownedCounter,\
-PortRcvErrors,PortRcvRemotePhysicalErrors,PortRcvSwitchRelayErrors,\
-PortXmitDiscards,PortXmitConstraintErrors,PortRcvConstraintErrors,\
-LocalLinkIntegrityErrors,ExcessiveBufferOverrunErrors,VL15Dropped
+run ibqueryerrors.pre ibqueryerrors --details
 
 sleep "${WIN}"
 
 # 5. Counter snapshot 2 (extended)
 run perfquery.post    perfquery -x -a
-run ibqueryerrors.post ibqueryerrors -s \
-   SymbolErrorCounter,LinkErrorRecoveryCounter,LinkDownedCounter,\
-PortRcvErrors,PortRcvRemotePhysicalErrors,PortRcvSwitchRelayErrors,\
-PortXmitDiscards,PortXmitConstraintErrors,PortRcvConstraintErrors,\
-LocalLinkIntegrityErrors,ExcessiveBufferOverrunErrors,VL15Dropped
+run ibqueryerrors.post ibqueryerrors --details
 
 # 6. Topology (snapshot 2 to diff for flapping)
 run iblinkinfo.post   iblinkinfo

@@ -111,19 +111,28 @@ counter_snapshot() {
 run_test() {
   local tool="$1"; shift
   local tag="$1"; shift
-  if [[ "${ROLE}" == "server" ]]; then
-    log "${tool} server:${tag} -> ${LOG_DIR}/${tool}.${tag}.log"
-    "${tool}" -d "${DEV}" -i "${PORT}" -F --report_gbits -s "${SIZE_LIST}" \
-      -n "${ITERS}" -q "${QPS}" "$@" \
-      > "${LOG_DIR}/${tool}.${tag}.server.log" 2>&1
-  else
-    [[ -n "${PEER}" ]] || { log "client requires peer"; exit 2; }
-    sleep 2  # wait for server bind
-    log "${tool} client:${tag} ${PEER}"
-    "${tool}" -d "${DEV}" -i "${PORT}" -F --report_gbits -s "${SIZE_LIST}" \
-      -n "${ITERS}" -q "${QPS}" "$@" "${PEER}" \
-      > "${LOG_DIR}/${tool}.${tag}.client.log" 2>&1
-  fi
+  # perftest's -s takes a single message size, not a list. Iterate
+  # over the configured sizes and append one log stanza per size so
+  # the matrix in §2.4 can be filled from a single sweep.
+  local sizes size out
+  IFS=',' read -r -a sizes <<< "${SIZE_LIST}"
+  for size in "${sizes[@]}"; do
+    if [[ "${ROLE}" == "server" ]]; then
+      out="${LOG_DIR}/${tool}.${tag}.s${size}.server.log"
+      log "${tool} server:${tag} size=${size} -> ${out}"
+      "${tool}" -d "${DEV}" -i "${PORT}" -F --report_gbits -s "${size}" \
+        -n "${ITERS}" -q "${QPS}" "$@" \
+        > "${out}" 2>&1
+    else
+      [[ -n "${PEER}" ]] || { log "client requires peer"; exit 2; }
+      sleep 2  # wait for server bind
+      out="${LOG_DIR}/${tool}.${tag}.s${size}.client.log"
+      log "${tool} client:${tag} size=${size} ${PEER}"
+      "${tool}" -d "${DEV}" -i "${PORT}" -F --report_gbits -s "${size}" \
+        -n "${ITERS}" -q "${QPS}" "$@" "${PEER}" \
+        > "${out}" 2>&1
+    fi
+  done
 }
 
 install_rdma_core
