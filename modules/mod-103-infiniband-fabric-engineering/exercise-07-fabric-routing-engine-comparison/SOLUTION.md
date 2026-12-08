@@ -176,9 +176,9 @@ Report table shape (fill in from measurements):
 
 | Engine | Allreduce BW (GB/s) | Σ ΔPortXmitWaitExt | Σ ΔPortXmitDiscards |
 |--------|--------------------:|-------------------:|--------------------:|
-| ftree  | _measured_          | _measured_         | _measured_          |
-| updn   | _measured_          | _measured_         | _measured_          |
-| minhop | _measured_          | _measured_         | _measured_          |
+| ftree  | *measured*          | *measured*         | *measured*          |
+| updn   | *measured*          | *measured*         | *measured*          |
+| minhop | *measured*          | *measured*         | *measured*          |
 
 Expected pattern on an AI fat-tree: `ftree` wins both on allreduce
 BW and on lower `PortXmitWait` growth; `minhop` shows noticeably

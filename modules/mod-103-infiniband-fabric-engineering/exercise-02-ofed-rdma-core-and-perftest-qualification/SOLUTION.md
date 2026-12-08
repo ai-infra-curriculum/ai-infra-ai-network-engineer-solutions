@@ -200,7 +200,7 @@ in the memo, not the pass column.
 | Bidir WRITE BW       | `ib_write_bw --bidirectional` | 1 MiB | ≥ 1.8× unidir | _fill_ | _fill_ |
 | Multi-QP BW          | `ib_write_bw -q 4..16` | 1 MiB | ≥ unidir (saturated HCA) | _fill_ | _fill_ |
 
-The 90 % / 85 % thresholds are *starting* points; the learner must
+The 90 % / 85 % thresholds are _starting_ points; the learner must
 tune them to their HCA's documented achievable fraction of line-rate.
 The achievable fraction is HCA-model and PCIe-generation specific
 (a ConnectX-7 under PCIe Gen5 x16 achieves a different ceiling than
@@ -210,7 +210,7 @@ so the pass threshold must be sourced from the vendor product brief
 under test. Hard-coding 90 % without a cited vendor-published
 achievable number is a rejection trigger.
 
-Pass criteria that are *not* negotiable:
+Pass criteria that are _not_ negotiable:
 
 - Port state is Active + LinkUp.
 - Advertised rate equals enabled rate (no down-negotiation).
