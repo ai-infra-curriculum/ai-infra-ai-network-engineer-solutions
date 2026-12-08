@@ -323,9 +323,10 @@ guarantee the artefact does the work the exercise is for.
   contribution; a workload-only write-up blames "the fabric" without
   evidence.
 - **Naming a single root cause.** AI-pod incidents routinely have
-  three or four contributing factors (a slow rank + a flapping port
-  + a misconfigured timeout + a stale NCCL version). Writing one is
-  expedient but wrong; next incident will cite factors you ignored.
+  three or four contributing factors (a slow rank plus a flapping
+  port plus a misconfigured timeout plus a stale NCCL version).
+  Writing one is expedient but wrong; next incident will cite
+  factors you ignored.
 - **Blame-shaped language in the narrative.** "The engineer should
   have …" sentences poison the next incident's meeting. Reframe
   every such sentence as a systems question or strike it.
