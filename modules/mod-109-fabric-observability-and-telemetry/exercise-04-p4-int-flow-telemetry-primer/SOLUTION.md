@@ -196,6 +196,6 @@ Fail bar: fabricated pipeline-stage counts, missing arithmetic in either overhea
 - Module material — `lessons/mod-109-fabric-observability-and-telemetry/05-flow-telemetry-sflow-ipfix-int-p4.md` (INT / P4 primer), `.../06-cross-layer-correlation-nccl-to-port.md` (Chapter 6 walk the memo augments), `.../02-the-ai-fabric-sli-catalogue.md` (SLI 5.1 context).
 - *In-band Network Telemetry (INT) specification v2.1*, P4.org — <https://p4.org/p4-spec/docs/INT_v2_1.pdf>.
 - *P4-16 Language Specification v1.2.4* — <https://p4.org/p4-spec/docs/P4-16-v1.2.4-spec.html>.
-- NVIDIA, *Cumulus Linux / NVUE "What Just Happened"* documentation — <https://docs.nvidia.com/networking/display/cumulusnvue58/> (search `wjh`). <!-- needs-research: confirm the exact URL for the current NVUE release. -->
-- Ultra Ethernet Consortium specification v1.0 (telemetry references) — <https://ultraethernet.org/> (consortium publishes release notes alongside the spec drops). <!-- needs-research: confirm the specific telemetry-chapter citation. -->
+- NVIDIA, *Cumulus Linux "What Just Happened" (WJH)* documentation — <https://docs.nvidia.com/networking-ethernet-software/cumulus-linux/Monitoring-and-Troubleshooting/Network-Troubleshooting/Mellanox-WJH/> (unversioned URL tracks the current Cumulus Linux release).
+- Ultra Ethernet Consortium, *Ultra Ethernet Specification* (see the consortium's technical publications page for the current release and telemetry-related sections) — <https://ultraethernet.org/technical-publications/>.
 - Google SRE Book, Chapter 12 "Effective Troubleshooting" (the reduction framework the memo augments) — <https://sre.google/sre-book/effective-troubleshooting/>.
