@@ -290,8 +290,8 @@ If the drill reveals a leak:
   `rdma_cm` connection table flush may be needed on the affected host.
 - **VRF leak** (TenantA route in TenantB VRF): identify the import RT
   that leaked, remove it, clear BGP neighbour, and run a purge on the
-  affected prefixes before unlocking tenant traffic. A `clear bgp evpn
-  * soft in` is often enough on FRR.
+  affected prefixes before unlocking tenant traffic. On FRR, a
+  `clear bgp evpn * soft in` is often enough.
 
 ## 3. Validation steps
 
