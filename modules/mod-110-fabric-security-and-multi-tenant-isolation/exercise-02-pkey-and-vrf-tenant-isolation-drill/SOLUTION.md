@@ -44,8 +44,16 @@ canonical two-tenant file:
 ```
 # /etc/opensm/partitions.conf
 # Partition name=<pkey hex>, options : member_list ;
-Default=0x7fff , ipoib , defmember=full :
-    ALL ;
+# Default=0x7fff uses defmember=limited so tenant ports that OpenSM
+# implicitly places in Default become *limited* members. Two limited
+# members of the same partition cannot talk to each other, so a tenant
+# cannot cross the isolation boundary by selecting pKey 0x7fff.
+# Management utilities that need full-Default access are listed
+# explicitly below with "full" to override the default.
+Default=0x7fff , ipoib , defmember=limited :
+    ALL,
+    0x0002c90300ffff01=full,       # management/SM host GUID
+    0x0002c90300ffff02=full ;      # second management host GUID
 
 TenantA=0x0001 , ipoib , rate=7 , mtu=5 , defmember=full :
     0x0002c90300aabb01, 0x0002c90300aabb02,
@@ -59,15 +67,23 @@ TenantB=0x0002 , ipoib , rate=7 , mtu=5 , defmember=full :
 Notes drawn directly from the OpenSM manpage and `partitions.conf`
 header:
 
-- The high bit of the pKey distinguishes **full** (`0x8000` set) from
-  **limited** (`0x0000` set) membership; a limited member can talk to
-  full members of the same partition but not to other limited members.
+- The high bit of a pKey table entry distinguishes **full**
+  (`0x8000` set) from **limited** (`0x0000` set) membership; a limited
+  member can talk to full members of the same partition but not to
+  other limited members. In `partitions.conf` the 15-bit base pKey is
+  written without the high bit (`0x0001`, `0x0002`) and OpenSM OR's in
+  `0x8000` per member according to `defmember=` or an explicit
+  `GUID=full|limited` suffix. `Default=0x7fff` uses
+  `defmember=limited` so its implicit members land with the high bit
+  clear and cannot inter-communicate on 0x7fff.
 - Membership is listed by port **GUID** (not by LID; LIDs are
   SM-assigned and ephemeral and are the exact value a hostile tenant
   would be trying to spoof).
 - `Default=0x7fff` *must* exist; many management utilities (`ibstat`,
   `perfquery` against SA, SRP enumeration) attach on it. Tenant QPs
-  must **not** be in Default.
+  must **not** be full members of Default. Using `defmember=limited`
+  on Default is the mechanism that prevents tenant-to-tenant traffic
+  on 0x7fff even when every port is implicitly a Default member.
 - `rate=7` (56 Gb/s) and `mtu=5` (4096 B) are the MADSMPMtu/Rate
   enumerations from IBTA Vol 1 §13.4.5; set them to the partition's
   SLA, not the default. Allowing a tenant partition to use the full
@@ -171,17 +187,56 @@ and documents the expected failure.
 
 **Test 1 — Cross-partition connect (IB).**
 
+`ibv_rc_pingpong`'s `-p` flag selects the TCP port used for its
+out-of-band setup handshake; it does **not** select a pKey, and the
+tool hard-codes `pkey_index = 0` when it builds the QP. Use a tool
+that exposes the pKey-index on the verbs API instead — the perftest
+suite (`ib_write_bw` / `ib_send_bw` / `ib_read_bw`) accepts `-k
+<pkey_index>`, which is passed through to `ibv_modify_qp(... attr.
+pkey_index ...)` on the RST→INIT transition.
+
+First confirm what the SM actually programmed into TenantA's port:
+
 ```bash
-# On TenantA node, try to open a QP on TenantB's pkey.
-ibv_rc_pingpong -g 0 -p 0x0002 <TenantB_node>
-# Expected: "Couldn't post receive (0): ... connection refused" or
-# "ibv_create_qp: Invalid argument" because pKey 0x0002 is not in
-# TenantA port's pKey table.
+# TenantA compute node. Lists every pKey table slot and its value.
+for f in /sys/class/infiniband/mlx5_0/ports/1/pkeys/*; do
+  echo "$(basename $f): $(cat $f)"
+done
+# Expected output for a correctly isolated TenantA port:
+#   0: 0x7fff   (Default, limited per §2.1)
+#   1: 0x8001   (TenantA, full)
+#   2: 0x0000   (empty)
+#   3: 0x0000   (empty)
+#   ...
+# No slot contains 0x0002 or 0x8002 — i.e., TenantB's pKey is absent.
 ```
 
-Pass criterion: the test fails at QP creation or at CM resolution, not
-at wire level. A pass at wire level would mean the SM programmed both
-partitions into both ports — i.e., isolation is broken.
+Then attempt a connection against a TenantB target using a pkey-index
+that either points to an empty slot or to Default:
+
+```bash
+# On a TenantA compute node, try to initialise a QP using pkey_index 2
+# (which is empty — value 0x0000 — on a correctly configured port).
+ib_write_bw -F <TenantB_node> -k 2
+# Expected: "Couldn't modify QP to INIT" / EINVAL, because pkey_index 2
+# refers to an invalid partition entry on this port.
+#
+# As a second variant, force pkey_index 0 (Default=0x7fff, limited).
+ib_write_bw -F <TenantB_node> -k 0
+# Expected: QP comes up but the RC connection to the TenantB responder
+# never completes handshake, because TenantB's management-host GUIDs
+# are the only *full* members of Default — two limited members cannot
+# communicate on 0x7fff. Perftest reports a connect timeout.
+```
+
+Pass criterion: no variant of the test completes a wire-level data
+transfer. The failure mode must be either (a) `ibv_modify_qp` to INIT
+returning EINVAL on the empty pkey_index, or (b) the Default-partition
+variant timing out at CM handshake because both sides are limited
+members. A pass at wire level — perftest reporting throughput —
+would mean either the SM programmed TenantB's pKey into TenantA's
+port *or* Default is still `defmember=full`; both are isolation
+breaks that §2.1 was written to prevent.
 
 **Test 2 — Cross-VRF reachability (Ethernet / RoCEv2).**
 
@@ -264,10 +319,16 @@ for h in $(cat /etc/aicluster/hosts); do
 done
 echo
 echo "== Default-partition drift =="
-# No tenant-owned GUID should be in 0x7fff with 'full' membership.
-# Alert on any ALL/SELF/glob in partitions.conf.
-grep -E 'ALL|SELF|\*' /etc/opensm/partitions.conf && \
-  echo "WARN: wildcard membership present" || true
+# Default=0x7fff must be defmember=limited; any 'defmember=full' on
+# the Default line, or any tenant GUID promoted to '=full' inside the
+# Default block, reopens cross-tenant traffic on 0x7fff.
+awk '/^Default=/{inblk=1} inblk && /defmember=full/{print "WARN:", FILENAME":"FNR, $0} /;/{inblk=0}' \
+    /etc/opensm/partitions.conf
+# Alert on wildcard ALL/SELF/glob *outside* the Default block (Default
+# legitimately uses ALL as implicit-limited membership). In tenant
+# partitions these wildcards would silently include every new port.
+awk '/^Default=/{inblk=1; next} /;/{inblk=0; next} !inblk && /ALL|SELF|\*/{print "WARN wildcard in tenant partition:", FILENAME":"FNR, $0}' \
+    /etc/opensm/partitions.conf
 echo
 echo "== VRF import/export sanity =="
 for v in TenantA TenantB; do
@@ -284,9 +345,12 @@ every prefix.
 
 If the drill reveals a leak:
 
-- **pKey leak** (TenantA port appears in Default-full or in TenantB's
-  pKey): remove from `partitions.conf`, reload the SM, and confirm the
-  port's `/sys/.../pkeys/*` no longer lists the offending pKey. A
+- **pKey leak** (TenantA port is listed as `=full` in Default, or its
+  pKey table contains TenantB's pKey): remove the offending entry
+  from `partitions.conf`, reload the SM, and confirm the port's
+  `/sys/.../pkeys/*` table no longer contains any pKey with the high
+  bit set that it should not — in particular, slot 0 (Default) must
+  read `0x7fff` (limited), not `0xffff`, on tenant ports. An
   `rdma_cm` connection table flush may be needed on the affected host.
 - **VRF leak** (TenantA route in TenantB VRF): identify the import RT
   that leaked, remove it, clear BGP neighbour, and run a purge on the
@@ -318,15 +382,19 @@ A submission is valid if the evaluator can see all of:
 | R4 | At least one SM / BGP-EVPN verification command is shown and its output analysed. | 10% |
 | R5 | Audit script produced and demonstrated. | 10% |
 | R6 | Rollback steps are concrete (named command, named config object), not generic. | 10% |
-| R7 | Default-partition hygiene called out: Default=0x7fff exists, tenant QPs are **not** in it. | 10% |
+| R7 | Default-partition hygiene called out: Default=0x7fff exists with `defmember=limited`, management hosts are the only `=full` entries, and no tenant GUID is promoted to full in Default. | 10% |
 
 Pass bar: ≥ 70% total *and* R1 and R3 both scored.
 
 ## 5. Common mistakes
 
-- **Putting tenant QPs in `Default=0x7fff`.** Default must be reserved
-  for management utilities and left "full" so they work; promoting
-  tenant QPs into it reintroduces an any-to-any fabric.
+- **Putting tenant QPs in `Default=0x7fff` as *full* members.** Default
+  must exist and must include management utilities (SM, SA queries,
+  `perfquery`, SRP enumeration). The correct hygiene is
+  `defmember=limited` on Default with explicit `GUID=full` only for the
+  management hosts; leaving `defmember=full` on Default — or promoting
+  tenant GUIDs to `=full` in it — reintroduces an any-to-any fabric
+  via 0x7fff regardless of how disjoint the tenant partitions are.
 - **Using `ALL` or a wildcard in `partitions.conf`.** It makes
   onboarding faster and *silently* breaks isolation at the next node
   swap. The audit script in §2.4 exists to catch this.

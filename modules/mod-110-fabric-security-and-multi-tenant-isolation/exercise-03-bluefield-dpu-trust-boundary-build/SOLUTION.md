@@ -151,16 +151,55 @@ added to exactly one tenant partition on OpenSM.
 ### 2.5 Management-plane lockdown
 
 Rshim, BMC-side console, and OOB SSH to the DPU must be on a
-management VLAN unreachable from the tenant data-plane. Concretely:
+management VLAN unreachable from the tenant data-plane. The threat
+model in §2.6 assumes a *privileged host-root adversary*; that
+adversary can `modprobe rshim` or reinstall the driver from a local
+package at will, so disabling Rshim on the host side (`rmmod rshim`,
+module blacklist, package removal) is advisory-only, not a control.
+The hardware-enforced controls are issued from the **DPU ARM** and
+persist across host reboots and host-kernel reinstalls.
 
-- Disable the host-side Rshim driver after provisioning (`rmmod
-  rshim`). Rshim gives a serial console into the DPU from the host
-  PCIe; leaving it loaded in production is a trust-boundary hole.
-- Front the DPU OOB NIC (`oob_net0`) on the operator-managed
-  management VLAN only.
-- Rotate the DPU `ubuntu`/`root` default password on first boot;
-  switch to SSH key auth with the operator's bastion key only.
-- Disable DOCA Telemetry Service listeners on the host-facing side.
+- **Restrict host privileges from the DPU ARM.** NVIDIA's
+  `mlxprivhost` applies a boot-sticky host-restriction policy to the
+  embedded PF; in `restricted` mode the host cannot change port
+  configuration, cannot program the e-switch, and — critically — the
+  Rshim BAR (BAR0 of the EPF, which the host-side `rshim` driver
+  attaches to) is hidden from the host enumeration.
+
+  ```bash
+  # On the DPU ARM, as root. mst must be started on the DPU's local
+  # MST device (not the host-side one).
+  mst start
+  mlxprivhost -d /dev/mst/mt41692_pciconf0 r --disable_rshim \
+      --disable_tracer --disable_counter_rd --disable_port_owner
+  # Persist across host cold-boot:
+  mlxconfig -d /dev/mst/mt41692_pciconf0 set HOST_PRIVILEGE_LEVEL=RESTRICT
+  # Reboot the host (not the DPU) to re-enumerate PCIe without Rshim BAR.
+  ```
+
+  After the host reboots, `lspci -v -s 03:00.0` on the host no longer
+  reports the Rshim BAR, and `modprobe rshim` succeeds but the driver
+  finds no device to bind. A hostile host-root user can still unload
+  and reload the module; it will keep finding nothing, because the BAR
+  itself is gone until the operator reverses the DPU-side policy.
+
+- **Block the external Rshim-over-USB serial path.** The BF reference
+  platform exposes a USB-C Rshim path that is independent of PCIe.
+  Disconnect the cable in production, and if the deployment demands
+  it can stay connected, set the BMC-side USB policy to admin-only or
+  seal the port physically. Nothing software-level on the host can
+  reach this path, but a technician with physical access can — treat
+  it as part of the physical-security envelope.
+
+- **Front the DPU OOB NIC (`oob_net0`) on the operator-managed
+  management VLAN only.** The OOB path bypasses tenant VLANs entirely
+  and must land on the operator's bastion network.
+- **Rotate the DPU `ubuntu`/`root` default password on first boot.**
+  Switch to SSH key auth with the operator's bastion key only; disable
+  password auth in `sshd_config`.
+- **Disable DOCA Telemetry Service listeners on the host-facing side.**
+  DTS can expose counters to the host; bind listeners to `oob_net0`
+  only, or disable `doca_telemetry_host_agent` entirely.
 
 ### 2.6 Negative tests the tenant must fail
 
@@ -181,10 +220,16 @@ host*, logged in as root on the tenant namespace:
    `ibv_modify_qp` to a pKey that was not granted to this SF returns
    `EINVAL`. Attempting to create a QP with a hard-coded pKey the host
    isn't a member of fails.
-4. **Rshim access.**
-   `cat /dev/rshim0/misc` after step §2.5's lockdown returns
-   `No such device`. If the host can still see Rshim, the trust
-   boundary includes a back-door.
+4. **Rshim access — survives a privileged reload.**
+   `cat /dev/rshim0/misc` returns `No such device`. The test must
+   also demonstrate that `modprobe rshim` (or `modprobe -r rshim &&
+   modprobe rshim`, or installing a fresh `rshim` package) by a
+   host-root user does **not** restore the device, because the Rshim
+   BAR has been removed from the host's PCIe enumeration by the
+   DPU-side `mlxprivhost --disable_rshim` policy in §2.5. If the
+   device *does* reappear after a host-side reload, the lockdown was
+   done on the host side only and is not a trust boundary against
+   the privileged-host-root adversary.
 
 Document the `strace -e trace=ioctl,openat` traces of each failing
 test as the drill artefact.
@@ -220,9 +265,12 @@ A submission is valid if the evaluator can verify all of:
    representor is also attached to a shared "management" bridge.
 5. All four negative tests in §2.6 fail with the quoted error strings,
    and the strace output is attached.
-6. Rshim is disabled on the host side after provisioning, and the OOB
-   management path is on a separate VLAN with evidence
-   (`ip -d link show`).
+6. DPU-side `mlxprivhost -d <dev> r --disable_rshim` and
+   `HOST_PRIVILEGE_LEVEL=RESTRICT` are applied, and evidence is
+   captured from the host (`lspci -v -s 03:00.0` showing no Rshim
+   BAR; `modprobe rshim` followed by `ls /dev/rshim*` returning no
+   device). The OOB management path is on a separate VLAN with
+   evidence (`ip -d link show`).
 7. A one-page threat model names which user class can reach which
    control surface, and which is blocked by the DPU vs by host-local
    policy — this is what makes the build a *trust boundary* rather
@@ -254,8 +302,12 @@ Pass bar: ≥ 70% total *and* R1, R2, R5 all scored.
 - **Using VFs where SFs are warranted.** VFs give per-tenant Ethernet
   isolation but share an `mlx5_core` RDMA device. For RDMA tenancy
   use SFs so each tenant has its own `rdma` device and pKey binding.
-- **Leaving Rshim loaded on the host.** Rshim is a serial console that
-  bypasses the network trust boundary entirely.
+- **Relying on host-side Rshim disablement.** `rmmod rshim`, a module
+  blacklist, or removing the `rshim` package is trivially reversible
+  by a host-root adversary and leaves the BAR enumerable. The control
+  is DPU-side `mlxprivhost --disable_rshim` + `HOST_PRIVILEGE_LEVEL=
+  RESTRICT`, which removes the Rshim BAR from the host's PCIe view so
+  the host-side driver has no device to bind even if reloaded.
 - **Skipping attestation and trusting that the vendor signature is
   enough.** A signed but *outdated* BFB with a known CVE still
   installs cleanly; attestation + measured boot is what catches the
