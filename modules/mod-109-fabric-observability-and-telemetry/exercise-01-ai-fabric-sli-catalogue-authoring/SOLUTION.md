@@ -600,7 +600,7 @@ An entry that fails on *any* of {family coverage, per-SLI completeness, known-de
 - IEEE 802.1Q-2022 (DCB / PFC priority-pause and ETS counters) — <https://standards.ieee.org/standard/802_1Q-2022.html>.
 - NVIDIA, *UFM Enterprise Performance Counters* — <https://docs.nvidia.com/networking/display/ufmenterpriseumlatest/>.
 - NVIDIA DCGM Field IDs — <https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html>.
-- NCCL profiler plugin README — <https://github.com/NVIDIA/nccl/tree/master/ext-profiler>.
+- NCCL profiler plugin README — <http://web.archive.org/web/20251221195340/https://github.com/NVIDIA/nccl/tree/master/ext-profiler>.
 - OpenConfig interface and QoS models — <https://github.com/openconfig/public>.
 - OpenSLO specification — <https://github.com/OpenSLO/OpenSLO>.
 - Google SRE Workbook, Chapter 2 "Implementing SLOs" — <https://sre.google/workbook/implementing-slos/>.
