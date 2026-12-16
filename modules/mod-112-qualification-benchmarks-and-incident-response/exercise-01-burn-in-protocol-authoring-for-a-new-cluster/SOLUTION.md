@@ -342,7 +342,7 @@ read.
 - `fio` documentation (used in P2 node-local storage soak):
   <https://fio.readthedocs.io/>
 - `stress-ng` reference (used in P2 CPU/memory soak):
-  <https://wiki.ubuntu.com/Kernel/Reference/stress-ng>
+  <http://web.archive.org/web/20260606032711/https://wiki.ubuntu.com/Kernel/Reference/stress-ng>
 
 <!-- Source-policy note: the module-level approved sources (OWASP ML Top
 10, MITRE ATLAS, NIST AI RMF) govern AI system risk and do not cover
