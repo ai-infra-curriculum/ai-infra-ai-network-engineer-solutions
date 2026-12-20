@@ -31,7 +31,7 @@ Scope boundaries:
 - ATLAS technique IDs and names evolve. The worked crosswalk below
   uses IDs valid at the time of the module's reference. Learners are
   expected to verify each ID is still current at submission time via
-  <http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>.
+  <http://web.archive.org/web/20231227104237/http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>.
 
 ## 2. Implementation — worked crosswalk
 
@@ -92,7 +92,7 @@ most ATLAS tactics route around the fabric entirely; naming the gaps
 is how the AI-platform team knows what *other* controls are needed.
 
 Before submission, re-verify every `AML.T####` ID in the table above
-against <http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>, because atlas.mitre.org
+against <http://web.archive.org/web/20231227104237/http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>, because atlas.mitre.org
 updates the matrix on a rolling basis and IDs can be split, renamed,
 or retired between curriculum revisions.
 
@@ -161,7 +161,7 @@ To avoid duplicating controls:
 
 MITRE updates the ATLAS matrix. Operational practice:
 
-- Re-pull `http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/` quarterly; diff
+- Re-pull `http://web.archive.org/web/20231227104237/http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/` quarterly; diff
   against the prior pull; add new techniques to the crosswalk with a
   prevent/detect/gap row, even if "n/a" in all three.
 - Any time a new fabric control ships (a new PSP deployment, a new
@@ -238,13 +238,13 @@ Pass bar: ≥ 70% total *and* R1 and R2 both scored.
 ## 6. References
 
 - MITRE ATLAS matrix (primary source for technique IDs and names):
-  <http://web.archive.org/web/20240207065752/https://atlas.mitre.org/matrices/ATLAS/>
+  <http://web.archive.org/web/20240207065752/http://web.archive.org/web/20240207065752/https://atlas.mitre.org/matrices/ATLAS/>
 - MITRE ATLAS techniques index:
-  <http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>
+  <http://web.archive.org/web/20231227104237/http://web.archive.org/web/20231227104237/https://atlas.mitre.org/techniques/>
 - MITRE ATLAS tactics index:
-  <http://web.archive.org/web/20231227104221/https://atlas.mitre.org/tactics/>
+  <http://web.archive.org/web/20231227104221/http://web.archive.org/web/20231227104221/https://atlas.mitre.org/tactics/>
 - MITRE ATLAS case studies (procedure examples cited in §2.2):
-  <http://web.archive.org/web/20240308161515/https://atlas.mitre.org/studies/>
+  <http://web.archive.org/web/20240308161515/http://web.archive.org/web/20240308161515/https://atlas.mitre.org/studies/>
 - NIST AI RMF 1.0, *AI Risk Management Framework*, January 2023:
   <https://www.nist.gov/itl/ai-risk-management-framework>
 - NIST AI 100-2 E2023, *Adversarial Machine Learning: A Taxonomy
