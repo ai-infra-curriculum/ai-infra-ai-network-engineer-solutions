@@ -275,7 +275,7 @@ Pass bar: ≥ 70% total *and* R1 and R3 both scored.
   (used in §2.5 for AI-system-specific residual-risk framing):
   <https://www.nist.gov/itl/ai-risk-management-framework>
 - MITRE ATLAS matrix (adjacent framework referenced in §2.5 and
-  exercise-05): <http://web.archive.org/web/20240207065752/https://atlas.mitre.org/matrices/ATLAS/>
+  exercise-05): <http://web.archive.org/web/20240207065752/http://web.archive.org/web/20240207065752/https://atlas.mitre.org/matrices/ATLAS/>
 - OWASP Machine Learning Security Top 10 v0.3 (adjacent framework for
   AI-side residual risks in §2.5):
   <https://owasp.org/www-project-machine-learning-security-top-10/>
