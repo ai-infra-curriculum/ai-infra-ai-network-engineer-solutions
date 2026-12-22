@@ -450,7 +450,7 @@ Fail bar: skipped step, generic root cause, missing retrospective, or template-f
 ## 6. References
 
 - Module material — `lessons/mod-109-fabric-observability-and-telemetry/02-the-ai-fabric-sli-catalogue.md` (the SLIs invoked step by step), `.../06-cross-layer-correlation-nccl-to-port.md` (the eight-step protocol this walk instantiates), `.../07-boundary-with-ai-infra-sre.md` (SRE-handoff template).
-- NCCL profiling plugin README — <http://web.archive.org/web/20251221195340/https://github.com/NVIDIA/nccl/tree/master/ext-profiler>.
+- NCCL profiling plugin README — <http://web.archive.org/web/20251221195340/http://web.archive.org/web/20251221195340/https://github.com/NVIDIA/nccl/tree/master/ext-profiler>.
 - PyTorch Flight Recorder (`TORCH_NCCL_DUMP_ON_TIMEOUT`) — <https://pytorch.org/docs/stable/distributed.html>.
 - Google SRE Book, Chapter 12 "Effective Troubleshooting" (structured-reduction framework) — <https://sre.google/sre-book/effective-troubleshooting/>.
 - NVIDIA, *UFM Enterprise Documentation* — <https://docs.nvidia.com/networking/display/ufmenterpriseumlatest/>.
